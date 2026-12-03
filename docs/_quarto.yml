@@ -7,8 +7,13 @@ website:
   repo-url: https://github.com/coatless-quarto/details/
   repo-actions: [edit, issue]
   sidebar:
-    logo: "details-animated-logo.svg"
-    logo-alt: "A hexagon logo for the details extension."
+    logo:
+      light:
+        path: "details-animated-logo.svg"
+        alt: "A hexagon logo for the details extension."
+      dark:
+        path: "details-animated-logo-dark.svg"
+        alt: "A hexagon logo for the details extension."
     style: "floating"
     collapse-level: 3
     search: true
