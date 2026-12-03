@@ -248,7 +248,7 @@ extensions:
 
 ### Format-Specific Behavior
 
-The extension automatically detects whether the output format is interactive (HTML-based) or non-interactive (PDF, Word, Typst, etc.) and adjusts its behavior accordingly.
+The extension automatically detects whether the output format is interactive (HTML-based) or non-interactive (PDF, Word, Typst, etc.) and adjusts its behavior accordingly. GitHub-flavored Markdown keeps the box as well.
 
 #### Interactive Formats (HTML, RevealJS, etc.)
 
@@ -257,6 +257,10 @@ For HTML-based formats, the extension generates native `<details>` and `<summary
 - Full Markdown formatting support in summaries
 - Accordion group support via the `name` attribute
 - Accessibility attributes (`aria-label`, `id`)
+
+#### GitHub-Flavored Markdown (`gfm`)
+
+GitHub draws `<details>` and `<summary>` itself, so `gfm` output keeps the box. The summary is written as HTML and the content stays Markdown, so GitHub renders both. GitHub drops ids, classes and data attributes, so only `open` carries over. Accordion groups and the expand and collapse buttons need a web page and are left out. Content marked `.interactive-only` or `.non-interactive-only` follows the non-interactive rules.
 
 #### Non-Interactive Formats (PDF, Word, Typst, etc.)
 

@@ -55,6 +55,23 @@ t.test("revealjs: the top controls go under the first slide's heading", function
   t.count(r.text, '<section class="slide level2">', 0)
 end)
 
+-- Regression: 0.0.1 turned GitHub-flavored Markdown into a callout, though
+-- GitHub draws <details> and <summary> itself.
+t.test("gfm: a .details div stays <details> with its summary, and its content stays Markdown", function()
+  local r = t.render("basic.qmd", "gfm")
+  r:succeeded()
+  t.count(r.text, "<details>", 4)
+  t.contains(r.text, "<details>\n<summary>Attribute summary</summary>\n\nBody one.\n\n</details>")
+  t.contains(r.text, "<summary>Show me</summary>")
+  t.not_contains(r.text, "> [!")
+end)
+
+t.test("gfm: open blocks keep the open attribute, and open=\"false\" keeps one closed", function()
+  local r = t.render("open.qmd", "gfm")
+  r:succeeded()
+  t.in_order(r.text, { "<details open>\n<summary>Opens by default</summary>", "<details>\n<summary>Stays closed</summary>" })
+end)
+
 t.test("interactive-only content stays in HTML and non-interactive-only content in Typst", function()
   local html = t.render("conditional.qmd", "html")
   html:succeeded()
