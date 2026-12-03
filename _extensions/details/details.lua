@@ -172,6 +172,9 @@ local non_interactive_opts = read_options(nil, OPTION_SPECS["non-interactive"])
 --- Whether the output format is interactive (HTML-based), set once from the format.
 local is_interactive = false
 
+--- Whether the output is GitHub-flavored Markdown, where GitHub draws <details> itself.
+local is_github_markdown = false
+
 --- Current debug mode state.
 local debug_mode = false
 
@@ -215,6 +218,7 @@ end
 local function initialize_options(meta)
   -- "html:js" covers every HTML-based format that runs JavaScript
   is_interactive = quarto.doc.is_format("html:js")
+  is_github_markdown = quarto.doc.is_format("gfm")
 
   local extensions = meta.extensions
   local details_meta = type(extensions) == "table" and extensions.details or nil
@@ -229,6 +233,7 @@ local function initialize_options(meta)
 
   debug_log("Initializing options")
   debug_log("Output format interactive: %s", tostring(is_interactive))
+  debug_log("Output format GitHub-flavored Markdown: %s", tostring(is_github_markdown))
 
   if details_meta == nil then
     debug_log("No metadata found, using defaults")
@@ -583,6 +588,30 @@ local function process_non_interactive(el, summary, content)
   return create_callout(title, content, callout_type, id)
 end
 
+--- Processes a details div for GitHub-flavored Markdown.
+--- GitHub draws `<details>` and `<summary>` itself, so the box stays. GitHub's
+--- sanitizer drops ids, classes and data attributes, so only `open` is written.
+--- Markdown inside an HTML block is not parsed, so the summary is written as HTML.
+--- The content stays Markdown, after a blank line, so GitHub renders it.
+---@param el pandoc.Div The details Div element
+---@param summary DetailsSummary The element's summary
+---@param content pandoc.List The cleaned content blocks
+---@return pandoc.List blocks RawBlocks for the wrapper around the preserved content blocks
+local function process_github_markdown(el, summary, content)
+  local is_open = get_html_open_state(el)
+  local inlines = summary.inlines or text_to_summary_inlines(summary.plain)
+  local summary_html = pandoc.write(pandoc.Pandoc({ pandoc.Plain(inlines) }), "html"):gsub("%s+$", "")
+
+  debug_log("Processing GitHub-flavored Markdown: open=%s", tostring(is_open))
+
+  local result = pandoc.List()
+  result:insert(pandoc.RawBlock("html", string.format("<details%s>\n<summary>%s</summary>",
+    is_open and " open" or "", summary_html)))
+  result:extend(content)
+  result:insert(pandoc.RawBlock("html", "</details>"))
+  return result
+end
+
 --- Processes a details Div element.
 --- Main entry point for handling a details block. Extracts the summary and
 --- delegates to the format-specific processor.
@@ -594,11 +623,16 @@ local function process_details_div(el)
   -- Track that we have at least one details element
   has_details_elements = true
 
-  local default_summary = is_interactive and interactive_opts.summary_text or non_interactive_opts.summary_text
+  local keeps_box = is_interactive or is_github_markdown
+  local default_summary = keeps_box and interactive_opts.summary_text or non_interactive_opts.summary_text
   local summary, content = extract_summary(el, default_summary)
 
   if is_interactive then
     return process_html(el, summary, content)
+  end
+
+  if is_github_markdown then
+    return process_github_markdown(el, summary, content)
   end
 
   return process_non_interactive(el, summary, content)
